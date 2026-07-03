@@ -11,6 +11,12 @@ dependencies = [
   "pillow>=10.0",
 ]
 
+[tool.setuptools]
+packages = ["archplanreview"]
+
+[tool.setuptools.package-data]
+archplanreview = ["static/*"]
+
 [project.optional-dependencies]
 dev = [
   "pytest>=8.0",
