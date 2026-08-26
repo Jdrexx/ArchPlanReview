@@ -11,3 +11,6 @@ data/
 *.sqlite-wal
 .env
 .DS_Store
+.procoder/state/
+.procoder/index/
+.lycheecache
