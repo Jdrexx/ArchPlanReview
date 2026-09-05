@@ -40,7 +40,9 @@ def extract_plan_pages(path: str | Path) -> list[ExtractedPage]:
         return extract_pdf_pages(path)
     if ext in SUPPORTED_EXTENSIONS:
         return [ExtractedPage(page_number=1, text=extract_image_text(path))]
-    raise ValueError(f"Unsupported plan format: {ext}. Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}")
+    raise ValueError(
+        f"Unsupported plan format: {ext}. Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
+    )
 
 
 def normalize_plan_text(text: str) -> str:

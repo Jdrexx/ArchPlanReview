@@ -19,6 +19,8 @@ class SearchIndex:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
+        # A concurrent writer surfaces "database is locked" instantly without this.
+        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
     def _init_db(self) -> None:
@@ -58,10 +60,18 @@ class SearchIndex:
                 """
             )
 
-    def add_document(self, filename: str, pages: Iterable[ExtractedPage], stored_path: str | None = None) -> int:
+    def add_document(
+        self,
+        filename: str,
+        pages: Iterable[ExtractedPage],
+        stored_path: str | None = None,
+    ) -> int:
         page_list = list(pages)
         with self._connect() as conn:
-            cur = conn.execute("INSERT INTO documents(filename, stored_path) VALUES (?, ?)", (filename, stored_path))
+            cur = conn.execute(
+                "INSERT INTO documents(filename, stored_path) VALUES (?, ?)",
+                (filename, stored_path),
+            )
             document_id = int(cur.lastrowid)
             for page in page_list:
                 conn.execute(
@@ -96,7 +106,9 @@ class SearchIndex:
 
     def page_count(self, document_id: int) -> int:
         with self._connect() as conn:
-            row = conn.execute("SELECT COUNT(*) AS n FROM pages WHERE document_id = ?", (document_id,)).fetchone()
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM pages WHERE document_id = ?", (document_id,)
+            ).fetchone()
         return int(row["n"] if row else 0)
 
     def search(self, query: str, limit: int = 20) -> list[SearchHit]:

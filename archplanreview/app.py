@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import shutil
 import uuid
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from .search import SearchIndex
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = Path.cwd() / "data"
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB per plan upload
 
 
 def create_app(data_dir: str | Path = DEFAULT_DATA_DIR) -> FastAPI:
@@ -49,21 +49,48 @@ def create_app(data_dir: str | Path = DEFAULT_DATA_DIR) -> FastAPI:
         filename = Path(file.filename or "plan.pdf").name
         ext = Path(filename).suffix.lower()
         if ext not in SUPPORTED_EXTENSIONS:
-            raise HTTPException(status_code=400, detail=f"Unsupported format {ext}. Upload PDF, PNG, JPG, or TIFF.")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported format {ext}. Upload PDF, PNG, JPG, or TIFF.",
+            )
         stored_name = f"{uuid.uuid4().hex}{ext}"
         stored_path = app.state.upload_dir / stored_name
+        # Content-Length is advisory (absent/spoofable under chunked encoding),
+        # so the bounded read is the real cap; both checks stay.
+        content_length = int(file.headers.get("content-length", 0))
+        if content_length > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit",
+            )
+        bytes_written = 0
         with stored_path.open("wb") as out:
-            shutil.copyfileobj(file.file, out)
+            while chunk := file.file.read(1024 * 1024):
+                bytes_written += len(chunk)
+                if bytes_written > MAX_UPLOAD_BYTES:
+                    out.close()
+                    stored_path.unlink(missing_ok=True)
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit",
+                    )
+                out.write(chunk)
         try:
             pages = extract_plan_pages(stored_path)
-            document_id = app.state.index.add_document(filename, pages, str(stored_path))
+            document_id = app.state.index.add_document(
+                filename, pages, str(stored_path)
+            )
         except Exception as exc:
             stored_path.unlink(missing_ok=True)
-            raise HTTPException(status_code=422, detail=f"Could not process plan: {exc}") from exc
+            raise HTTPException(
+                status_code=422, detail=f"Could not process plan: {exc}"
+            ) from exc
         return {"id": document_id, "filename": filename, "page_count": len(pages)}
 
     @app.get("/api/search")
-    def search(q: str = Query(..., min_length=1), limit: int = Query(20, ge=1, le=100)) -> dict:
+    def search(
+        q: str = Query(..., min_length=1), limit: int = Query(20, ge=1, le=100)
+    ) -> dict:
         hits = app.state.index.search(q, limit=limit)
         return {"query": q, "results": [hit.__dict__ for hit in hits]}
 

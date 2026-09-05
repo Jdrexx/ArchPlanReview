@@ -33,13 +33,13 @@ Windows: double-click `run.bat`
 
 ## API
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/health` | App health |
-| POST | `/api/documents` | Upload a plan file |
-| GET | `/api/documents` | List indexed documents |
-| GET | `/api/search?q=mechanical+room` | Search indexed plans |
-| GET | `/api/documents/{id}/pages/{n}` | Get extracted page text |
+| Method | Path                            | Description             |
+| ------ | ------------------------------- | ----------------------- |
+| GET    | `/api/health`                   | App health              |
+| POST   | `/api/documents`                | Upload a plan file      |
+| GET    | `/api/documents`                | List indexed documents  |
+| GET    | `/api/search?q=mechanical+room` | Search indexed plans    |
+| GET    | `/api/documents/{id}/pages/{n}` | Get extracted page text |
 
 ## Tests
 

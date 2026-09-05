@@ -10,11 +10,19 @@ def make_plan_pdf(path: Path) -> None:
     doc = fitz.open()
     page = doc.new_page(width=612, height=792)
     page.insert_text((72, 72), "SHEET A-101 FIRST FLOOR PLAN", fontsize=14)
-    page.insert_text((72, 120), "Mechanical Room 101 includes sprinkler riser and electrical panel.", fontsize=10)
-    page.insert_text((72, 150), "Door D-12: 36 inch clear width. ADA accessible route.", fontsize=10)
+    page.insert_text(
+        (72, 120),
+        "Mechanical Room 101 includes sprinkler riser and electrical panel.",
+        fontsize=10,
+    )
+    page.insert_text(
+        (72, 150), "Door D-12: 36 inch clear width. ADA accessible route.", fontsize=10
+    )
     page2 = doc.new_page(width=612, height=792)
     page2.insert_text((72, 72), "SHEET A-201 SECOND FLOOR PLAN", fontsize=14)
-    page2.insert_text((72, 120), "Conference Room 205 has Type X gypsum at rated wall.", fontsize=10)
+    page2.insert_text(
+        (72, 120), "Conference Room 205 has Type X gypsum at rated wall.", fontsize=10
+    )
     doc.save(path)
     doc.close()
 
@@ -50,7 +58,16 @@ def test_search_index_returns_relevant_plan_hits_with_snippets(tmp_path):
 
 def test_search_index_supports_fuzzy_like_partial_architecture_terms(tmp_path):
     index = SearchIndex(tmp_path / "plans.sqlite")
-    index.add_document("notes.pdf", [type("Page", (), {"page_number": 7, "text": "Accessible egress path near stair B."})()])
+    index.add_document(
+        "notes.pdf",
+        [
+            type(
+                "Page",
+                (),
+                {"page_number": 7, "text": "Accessible egress path near stair B."},
+            )()
+        ],
+    )
 
     hits = index.search("egres")
 

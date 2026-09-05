@@ -10,7 +10,9 @@ def make_plan_pdf(path: Path) -> None:
     doc = fitz.open()
     page = doc.new_page(width=612, height=792)
     page.insert_text((72, 72), "SHEET M-101 MECHANICAL PLAN", fontsize=14)
-    page.insert_text((72, 120), "AHU-1 is located in Mechanical Room 101 above ceiling.", fontsize=10)
+    page.insert_text(
+        (72, 120), "AHU-1 is located in Mechanical Room 101 above ceiling.", fontsize=10
+    )
     doc.save(path)
     doc.close()
 
@@ -22,7 +24,10 @@ def test_upload_search_and_document_page_text_flow(tmp_path):
     make_plan_pdf(pdf)
 
     with pdf.open("rb") as handle:
-        response = client.post("/api/documents", files={"file": ("mechanical.pdf", handle, "application/pdf")})
+        response = client.post(
+            "/api/documents",
+            files={"file": ("mechanical.pdf", handle, "application/pdf")},
+        )
     assert response.status_code == 201
     doc_payload = response.json()
     assert doc_payload["filename"] == "mechanical.pdf"
@@ -45,3 +50,18 @@ def test_health_endpoint_reports_ready(tmp_path):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_upload_rejects_oversized_file(tmp_path):
+    client = TestClient(create_app(data_dir=tmp_path / "data"))
+    response = client.post(
+        "/api/documents",
+        files={"file": ("big.pdf", b"x" * (26 * 1024 * 1024), "application/pdf")},
+    )
+    assert response.status_code == 413
+
+
+def test_no_wildcard_cors(tmp_path):
+    client = TestClient(create_app(data_dir=tmp_path / "data"))
+    r = client.get("/api/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r.headers
