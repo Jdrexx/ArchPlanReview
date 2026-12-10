@@ -14,7 +14,9 @@ A local-first web app for searching architectural plan sets. Upload PDFs or imag
 - Extract text from digital PDFs with PyMuPDF
 - Optional Tesseract OCR for scanned/image-only sheets
 - SQLite FTS5 full-text search with prefix matching (handles OCR-imperfect terms)
-- Web UI for uploads, document listing, search results, and page text views
+- Background indexing with page progress
+- Cited sheet viewer with highlights, zoom, and extracted text
+- Side-by-side revisions with added and removed text lines
 - FastAPI JSON endpoints for integration with AI/RAG workflows
 - One-click launcher: `run.bat` (Windows)
 
@@ -47,11 +49,24 @@ Windows: double-click `run.bat`
 pytest -q
 ```
 
+## Review demo and benchmark
+
+```bash
+python -m archplanreview.benchmark --fixtures ./data/demo-plans
+python -m archplanreview.benchmark
+```
+
+Upload the generated revisions and search for `DOOR D-12 CLEAR WIDTH`. Open either result to see its highlighted callout. Compare page one of both revisions to see the width change. One background worker indexes plans. Job progress lives in the running process, and indexed documents persist in SQLite.
+
+The synthetic benchmark reports top-five relevant-sheet recall, the share of retrieved citations whose highlight covers the labeled anchor, and median elapsed time from issuing a query to rendering the first correct citation. Add `--include-ocr` to evaluate a raster PDF with Tesseract installed.
+
 ## OCR Notes
 
-Digital PDFs work immediately. Scanned sheets require Tesseract:
+Digital PDF text works immediately. To index image-only PDF pages or upload images, install the OCR extra and the Tesseract executable:
 
 ```bash
 pip install -e '.[ocr]'
 # Install Tesseract binary system-wide
 ```
+
+PDFs still index their digital text without OCR. Uploads of standalone images require OCR.

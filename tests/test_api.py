@@ -1,7 +1,9 @@
+import sys
 from pathlib import Path
 
-from fastapi.testclient import TestClient
 import fitz
+from fastapi.testclient import TestClient
+from PIL import Image
 
 from archplanreview.app import create_app
 
@@ -59,6 +61,39 @@ def test_upload_rejects_oversized_file(tmp_path):
         files={"file": ("big.pdf", b"x" * (26 * 1024 * 1024), "application/pdf")},
     )
     assert response.status_code == 413
+
+
+def test_invalid_plan_image_is_not_indexed(tmp_path):
+    data_dir = tmp_path / "data"
+    client = TestClient(create_app(data_dir=data_dir))
+
+    response = client.post(
+        "/api/documents",
+        files={"file": ("broken.png", b"not an image", "image/png")},
+    )
+
+    assert response.status_code == 422
+    assert client.get("/api/documents").json() == {"documents": []}
+    assert not list((data_dir / "uploads").iterdir())
+
+
+def test_image_upload_reports_missing_ocr(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "pytesseract", None)
+    data_dir = tmp_path / "data"
+    client = TestClient(create_app(data_dir=data_dir))
+    png = tmp_path / "sheet.png"
+    with Image.new("L", (20, 20)) as image:
+        image.save(png)
+
+    response = client.post(
+        "/api/documents",
+        files={"file": ("sheet.png", png.read_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 503
+    assert "Tesseract" in response.json()["detail"]
+    assert client.get("/api/documents").json() == {"documents": []}
+    assert not list((data_dir / "uploads").iterdir())
 
 
 def test_no_wildcard_cors(tmp_path):

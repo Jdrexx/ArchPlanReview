@@ -8,19 +8,19 @@
   </head>
   <body>
     <main class="shell">
-      <section class="hero">
-        <p class="eyebrow">Local-first architectural plan search</p>
+      <header class="hero">
         <h1>ArchPlanReview</h1>
         <p>
-          Upload plan PDFs, extract sheet text, and search room names, notes,
-          dimensions, sheet references, and construction keywords.
+          Find callouts in plan sets, open the cited sheets and compare
+          revisions.
         </p>
-      </section>
+      </header>
 
       <section class="card grid">
         <div>
-          <h2>1. Upload plans</h2>
+          <h2>Upload plans</h2>
           <form id="upload-form">
+            <label for="file">PDF or image</label>
             <input
               id="file"
               name="file"
@@ -28,17 +28,24 @@
               accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff"
               required
             />
-            <button type="submit">Upload & Index</button>
+            <button type="submit">Upload and index</button>
           </form>
-          <p id="upload-status" class="status"></p>
+          <progress
+            id="upload-progress"
+            aria-label="Indexing progress"
+            hidden
+          ></progress>
+          <p id="upload-status" class="status" role="status"></p>
         </div>
         <div>
-          <h2>2. Search</h2>
+          <h2>Search callouts</h2>
           <form id="search-form">
+            <label for="query">Text or sheet reference</label>
             <input
               id="query"
               type="search"
-              placeholder="mechanical room, ADA, A-101, sprinkler..."
+              placeholder="Mechanical room, ADA, A-101"
+              maxlength="300"
               required
             />
             <button type="submit">Search</button>
@@ -48,20 +55,80 @@
 
       <section class="layout">
         <div class="card">
-          <h2>Indexed Documents</h2>
+          <h2>Indexed documents</h2>
           <ul id="documents" class="documents"></ul>
         </div>
         <div class="card">
           <h2>Results</h2>
-          <div id="results" class="results empty">
-            Search results will appear here.
+          <div id="results" class="results empty" aria-live="polite">
+            Enter a callout to search the index.
           </div>
         </div>
       </section>
 
+      <section id="viewer" class="card" tabindex="-1" hidden>
+        <h2 id="sheet-heading">Cited sheet</h2>
+        <p id="citation-status" class="status" role="status"></p>
+        <label for="zoom">Zoom <output id="zoom-value">150%</output></label>
+        <input
+          id="zoom"
+          type="range"
+          min="100"
+          max="300"
+          step="25"
+          value="150"
+        />
+        <div
+          id="sheet-viewport"
+          class="sheet-viewport"
+          tabindex="0"
+          aria-label="Scrollable sheet preview"
+        >
+          <div id="sheet-image" class="sheet-image"></div>
+        </div>
+        <details>
+          <summary>Extracted sheet text</summary>
+          <pre id="page-text"></pre>
+        </details>
+      </section>
+
       <section class="card">
-        <h2>Page Text</h2>
-        <pre id="page-text">Click a result to view extracted page text.</pre>
+        <h2>Compare revisions</h2>
+        <form id="compare-form">
+          <div class="layout compare-inputs">
+            <div>
+              <label for="before">Earlier document</label
+              ><select id="before" required></select>
+              <label for="before-page">Earlier page</label
+              ><input
+                id="before-page"
+                type="number"
+                min="1"
+                value="1"
+                required
+              />
+            </div>
+            <div>
+              <label for="after">Revised document</label
+              ><select id="after" required></select>
+              <label for="after-page">Revised page</label
+              ><input
+                id="after-page"
+                type="number"
+                min="1"
+                value="1"
+                required
+              />
+            </div>
+          </div>
+          <button type="submit">Compare sheets</button>
+        </form>
+        <p id="comparison-status" class="status" role="status"></p>
+        <div class="layout comparison-images">
+          <figure id="comparison-before" hidden></figure>
+          <figure id="comparison-after" hidden></figure>
+        </div>
+        <ul id="changes" class="changes"></ul>
       </section>
     </main>
     <script src="/static/app.js"></script>
