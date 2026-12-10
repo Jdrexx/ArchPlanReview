@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from collections.abc import Iterable, Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Iterable
 
 from .models import ExtractedPage, SearchHit
 
-TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-']*")
+TOKEN_RE = re.compile(r"[^\W_][\w\-']*")
 
 
 class SearchIndex:
@@ -16,17 +17,16 @@ class SearchIndex:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        # A concurrent writer surfaces "database is locked" instantly without this.
-        conn.execute("PRAGMA busy_timeout=5000")
-        return conn
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self.db_path, timeout=5)) as conn, conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys=ON")
+            yield conn
 
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.execute("PRAGMA journal_mode=WAL")
-            conn.execute("PRAGMA foreign_keys=ON")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS documents (
@@ -103,6 +103,13 @@ class SearchIndex:
                 (document_id, page_number),
             ).fetchone()
         return None if row is None else str(row["text"])
+
+    def get_source(self, document_id: int) -> tuple[str, str | None] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT filename, stored_path FROM documents WHERE id=?", (document_id,)
+            ).fetchone()
+        return None if row is None else (row["filename"], row["stored_path"])
 
     def page_count(self, document_id: int) -> int:
         with self._connect() as conn:

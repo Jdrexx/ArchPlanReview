@@ -1,9 +1,13 @@
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import fitz
+from PIL import Image
 
+from archplanreview.extractors import extract_pdf_pages, extract_plan_pages
+from archplanreview.models import ExtractedPage
 from archplanreview.search import SearchIndex
-from archplanreview.extractors import extract_pdf_pages
 
 
 def make_plan_pdf(path: Path) -> None:
@@ -73,3 +77,57 @@ def test_search_index_supports_fuzzy_like_partial_architecture_terms(tmp_path):
 
     assert len(hits) == 1
     assert hits[0].page_number == 7
+
+
+def test_search_index_matches_non_latin_sheet_text(tmp_path):
+    index = SearchIndex(tmp_path / "plans.sqlite")
+    index.add_document("notes.pdf", [ExtractedPage(page_number=3, text="設備室")])
+
+    assert [hit.page_number for hit in index.search("設備室")] == [3]
+
+
+def test_ocr_fills_scanned_page_without_replacing_digital_text(tmp_path, monkeypatch):
+    def ocr(image, *, timeout):
+        assert image.width > 0 and image.height > 0
+        return "Mechanical room 102"
+
+    monkeypatch.setitem(
+        sys.modules, "pytesseract", SimpleNamespace(image_to_string=ocr)
+    )
+    pdf = tmp_path / "mixed.pdf"
+    with fitz.open() as doc:
+        doc.new_page().insert_text((72, 72), "Digital sheet A-101")
+        scanned_page = doc.new_page()
+        scanned_page.insert_image(
+            scanned_page.rect, pixmap=fitz.Pixmap(fitz.csGRAY, (0, 0, 20, 20), False)
+        )
+        doc.save(pdf)
+
+    pages = extract_pdf_pages(pdf)
+
+    assert [(page.page_number, page.text) for page in pages] == [
+        (1, "Digital sheet A-101"),
+        (2, "Mechanical room 102"),
+    ]
+
+
+def test_ocr_indexes_every_frame_of_a_tiff(tmp_path, monkeypatch):
+    def ocr(image, *, timeout):
+        return f"Sheet {image.getpixel((0, 0))}"
+
+    monkeypatch.setitem(
+        sys.modules, "pytesseract", SimpleNamespace(image_to_string=ocr)
+    )
+    tiff = tmp_path / "sheets.tiff"
+    with (
+        Image.new("L", (20, 20), 101) as first,
+        Image.new("L", (20, 20), 102) as second,
+    ):
+        first.save(tiff, save_all=True, append_images=[second])
+
+    pages = extract_plan_pages(tiff)
+
+    assert [(page.page_number, page.text) for page in pages] == [
+        (1, "Sheet 101"),
+        (2, "Sheet 102"),
+    ]

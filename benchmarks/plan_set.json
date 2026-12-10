@@ -1,0 +1,149 @@
+{
+  "plans": [
+    {
+      "file": "A-101-Rev-A.pdf",
+      "pages": [
+        [
+          {
+            "text": "SHEET A-101 FLOOR PLAN",
+            "baseline": [44, 50]
+          },
+          {
+            "text": "DOOR D-12 CLEAR WIDTH 36 INCHES",
+            "baseline": [100, 180]
+          },
+          {
+            "text": "ELECTRICAL CLOSET PANEL P1",
+            "baseline": [375, 460]
+          }
+        ],
+        [
+          {
+            "text": "SHEET A-102 ACCESSIBILITY",
+            "baseline": [44, 50]
+          },
+          {
+            "text": "ADA TURNING CIRCLE 60 INCHES",
+            "baseline": [206, 511]
+          }
+        ]
+      ]
+    },
+    {
+      "file": "A-101-Rev-B.pdf",
+      "pages": [
+        [
+          {
+            "text": "SHEET A-101 FLOOR PLAN",
+            "baseline": [44, 50]
+          },
+          {
+            "text": "DOOR D-12 CLEAR WIDTH 42 INCHES",
+            "baseline": [100, 195]
+          },
+          {
+            "text": "ELECTRICAL CLOSET PANEL P2",
+            "baseline": [375, 470]
+          }
+        ]
+      ]
+    },
+    {
+      "file": "M-201.pdf",
+      "pages": [
+        [
+          {
+            "text": "SHEET M-201 MECHANICAL PLAN",
+            "baseline": [44, 50]
+          },
+          {
+            "text": "AHU-7 NORTH MECHANICAL ROOM",
+            "baseline": [144, 420]
+          },
+          {
+            "text": "CONDENSATE DRAIN TO FLOOR SINK",
+            "baseline": [100, 695]
+          }
+        ]
+      ]
+    },
+    {
+      "file": "P-301-Scanned.pdf",
+      "scanned": true,
+      "pages": [
+        [
+          {
+            "text": "SHEET P-301 PLUMBING PLAN",
+            "baseline": [44, 50]
+          },
+          {
+            "text": "WATER RISER V-09",
+            "baseline": [110, 300]
+          }
+        ]
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "query": "DOOR D-12 CLEAR WIDTH",
+      "expected": [
+        {
+          "file": "A-101-Rev-A.pdf",
+          "page": 1,
+          "anchor": [103, 175]
+        },
+        {
+          "file": "A-101-Rev-B.pdf",
+          "page": 1,
+          "anchor": [103, 190]
+        }
+      ]
+    },
+    {
+      "query": "ADA TURNING CIRCLE",
+      "expected": [
+        {
+          "file": "A-101-Rev-A.pdf",
+          "page": 2,
+          "anchor": [209, 506]
+        }
+      ]
+    },
+    {
+      "query": "AHU-7 NORTH MECHANICAL ROOM",
+      "expected": [
+        {
+          "file": "M-201.pdf",
+          "page": 1,
+          "anchor": [148, 415]
+        }
+      ]
+    },
+    {
+      "query": "CONDENSATE DRAIN TO FLOOR SINK",
+      "expected": [
+        {
+          "file": "M-201.pdf",
+          "page": 1,
+          "anchor": [103, 690]
+        }
+      ]
+    },
+    {
+      "query": "WATER RISER V-09",
+      "scanned": true,
+      "expected": [
+        {
+          "file": "P-301-Scanned.pdf",
+          "page": 1,
+          "anchor": [114, 293]
+        }
+      ]
+    },
+    {
+      "query": "ZXQ777",
+      "expected": []
+    }
+  ]
+}
