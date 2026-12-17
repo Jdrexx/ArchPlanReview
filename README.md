@@ -8,6 +8,8 @@
 
 A local-first web app for searching architectural plan sets. Upload PDFs or image sheets, extract text, then search for rooms, notes, dimensions, sheet references, and construction keywords.
 
+[PaperTrail](https://github.com/Jdrexx/papertrail#readme) combines ArchPlanReview, Knowledge Assistant, and ScanExcel in one local document app.
+
 ## Features
 
 - Upload PDF, PNG, JPG, or TIFF plan files
